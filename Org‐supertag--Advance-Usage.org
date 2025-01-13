@@ -186,9 +186,9 @@ For schedule trigger, cron format examples:
    - Weekday: 0-6 (0 represents Sunday)
 
 3. *Special Characters*:
-   - `*` - Any value
-   - `-` - Range (e.g., 1-5)
-   - `,` - List (e.g., 1,3,5)
+   - ~*~ - Any value
+   - ~-~ - Range (e.g., 1-5)
+   - ~,~ - List (e.g., 1,3,5)
 
 4. *Use Cases*:
    - Regular deadline checks
@@ -209,7 +209,7 @@ For schedule trigger, cron format examples:
      :action #'reminder-function)
    #+end_src
 
-6. **System Processing Workflow**:
+6. *System Processing Workflow*:
    - The system checks scheduled tasks every minute.
    - Tasks matching the current time are executed.
    - Task execution status is recorded to prevent duplicates.
