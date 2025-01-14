@@ -37,133 +37,168 @@ You can customize preset tags by setting the `org-supertag-preset-tags` variable
                    :description "Author")))))
 #+end_src
 
-** Behavior System 
+* Behavior System User Guide
 
-The behavior system is one of org-supertag's core features, enabling tags to perform automated operations.
+** What is the Behavior System?
 
-*** Behavior Types
-org-supertag provides three types of behaviors:
+The Behavior System is one of the core features of org-supertag. It allows tags to automatically execute predefined actions. Simply put:
+- It is a "tag-driven" automation system.
+- When you add a specific tag, the system automatically executes the corresponding behavior.
+- These behaviors can be a single action or a combination of multiple actions.
 
-**** Basic Behaviors
-The most fundamental behavior units:
-- Single functionality, flexibility through parameters
-- Directly manipulate node properties or content
-- Examples:
-  - @todo - Set task state
-  - @priority - Set priority
-  - @timestamp - Add timestamp
-  - @property - Set property
-  - @clock - Manage time tracking
+* Behavior System Architecture
 
-**** Derived Behaviors
-Extensions of basic behaviors:
-- Preset parameter combinations
-- Optimized for specific scenarios
-- Examples:
-  - @done - Complete task and record time
-  - @start - Start task and record time
-  - @cancel - Cancel task and add note
+** System Layers
 
-**** Combined Behaviors
-Multiple behaviors in workflows:
-- Chain multiple behaviors into workflows
-- Implement complex automation scenarios
-- Examples:
-  - @meeting - Add template + set schedule + mark todo
-  - @archive - Mark complete + move to archive
+*** 1. Basic Behavior Layer
+- Acts as the parameter definition layer, not recommended for direct use.
+- Defines acceptable parameter types and structures for behaviors.
+- Provides parameter specifications for higher-level behaviors.
 
-*** Behavior Definition
-Behavior definitions are stored in ~/.emacs.d/org-supertag/org-supertag-custom-behavior.el:
-
-#+begin_src emacs-lisp
-;; 1. Basic behavior defines what parameters it accepts
+#+begin_src elisp
+;; @todo behavior defines that it accepts a parameter named 'state'
 (org-supertag-behavior-register "@todo"
   :trigger :on-add
   :action #'org-supertag-behavior--set-todo
-  :params '(state)                                  ; Defines that @todo accepts one parameter named 'state'
-  :style '(:face (:foreground "blue" :weight bold)
-          :prefix "☐"))
+  :params '(state))                    ; Parameter definition
 
-;; When using @todo behavior, parameter is passed after '=' sign:
-;; "@todo=DONE"    ; Here "DONE" is passed as the 'state' parameter
-
-;; 2. Example with two parameters
+;; @property behavior defines that it accepts 'name' and 'value' as parameters
 (org-supertag-behavior-register "@property"
   :trigger :on-add
   :action #'org-supertag-behavior--set-property
-  :params '(name value)                             ; Defines that @property accepts two parameters
-  :style '(:face (:foreground "green" :weight bold)
-          :prefix "✓"))
+  :params '(name value))               ; Parameter definition
+#+end_src
 
-;; When using @property behavior, parameters are separated by comma:
-;; "@property=TYPE,meeting"    ; "TYPE" is passed as 'name', "meeting" as 'value'
+*** 2. Shortcut Behavior Layer
+- Built based on the parameter definitions of basic behaviors.
+- Preconfigures specific parameter combinations.
+- Geared towards daily use cases.
 
-;; 3. Using behaviors with parameters in :list
+#+begin_src elisp
+;; Uses the parameter definition of @todo, preconfigures DONE state
+(org-supertag-behavior-register "@done"
+  :trigger :on-add
+  :list '("@todo=DONE"))
+
+;; Uses the parameter definition of @priority, preconfigures priority A
+(org-supertag-behavior-register "@urgent"
+  :trigger :on-add
+  :list '("@priority=A"))
+#+end_src
+
+*** 3. Workflow Behavior Layer
+- Combines multiple shortcut behaviors.
+- Creates a complete workflow.
+- Implements complex business scenarios.
+
+#+begin_src elisp
+;; Meeting workflow: combines multiple preset behaviors
 (org-supertag-behavior-register "@meeting"
   :trigger :on-add
-  :list '("@todo=TODO"                             ; Uses @todo behavior, passes "TODO" as 'state'
-          "@property=TYPE,meeting"                  ; Uses @property behavior, passes two parameters
-          "@clock")                                ; Uses @clock behavior with no parameters
+  :list '("@todo=TODO"               ; Uses @todo parameter definition
+          "@property=TYPE,meeting"   ; Uses @property parameter definition
+          "@clock"))                 ; Uses @clock parameter definition
+#+end_src
+
+** Basic Usage
+
+*** 1. Using Basic Behaviors
+
+Basic behaviors are used in the format `@behavior-name=parameter`:
+
+#+begin_example
+* A Task
+  @todo=DONE          ; Sets task state to DONE
+  @priority=A         ; Sets priority to A
+  @timestamp=now      ; Adds the current timestamp
+#+end_example
+
+*** 2. Parameter Passing Rules
+
+1. **Single Parameter Format**
+   @todo=DONE              ; One parameter
+2. **Multiple Parameter Format**
+   @property=TYPE,meeting  ; Two parameters, separated by commas
+3. **No Parameter Format**
+   @clock                  ; Direct usage, no equals sign needed
+
+*** 3. Common Use Cases
+
+1. **Task Management**
+
+#+begin_example
+* Project Meeting
+  @meeting             ; Automatically adds meeting-related attributes and states
+  Meeting content...
+#+end_example
+
+2. **Time Tracking**
+
+#+begin_example
+* Coding Task
+  @start              ; Starts the task and records the time
+  Code implementation...
+  @done              ; Completes the task and logs the time spent
+#+end_example
+
+3. **Archiving**
+
+#+begin_example
+* Completed Task
+  @archive           ; Automatically completes the archiving process
+#+end_example
+
+* Behavior Configuration Guide
+
+** Configuration File Location
+Behavior definitions are stored in `~/.emacs.d/org-supertag/org-supertag-custom-behavior.el`
+
+** Basic Behavior Configuration
+
+#+begin_src elisp
+(org-supertag-behavior-register "@todo"
+  :trigger :on-add                                  ; Trigger condition
+  :action #'org-supertag-behavior--set-todo         ; Execution function
+  :params '(state)                                  ; Parameter definition
+  :style '(:face (:foreground "blue" :weight bold)  ; Display style
+          :prefix "☐"))                             ; Prefix icon
+#+end_src
+
+** Trigger Types
+
+The system supports multiple trigger types:
+
+1. **Event Triggers**
+   - ~:on-add~      - Triggered when a tag is added
+   - ~:on-remove~   - Triggered when a tag is removed
+   - ~:on-change~   - Triggered when content changes
+   - ~:on-schedule~ - Triggered on a schedule
+   - ~:always~      - Responds to all events
+
+2. **Scheduled Triggers**
+
+#+begin_src elisp
+(org-supertag-behavior-register "@daily-check"
+  :trigger :on-schedule
+  :schedule "0 9 * * *"    ; Every day at 9:00 AM
+  :action #'check-function)
+#+end_src
+
+** Workflow Behavior Configuration
+
+Workflow behaviors combine multiple behaviors using the ~:list~ keyword:
+
+#+begin_src elisp
+(org-supertag-behavior-register "@meeting"
+  :trigger :on-add
+  :list '("@todo=TODO"               ; Sets task state
+          "@property=TYPE,meeting"   ; Sets meeting properties
+          "@clock")                  ; Starts time tracking
   :style '(:face (:foreground "purple" :weight bold)
           :prefix "📅"))
 #+end_src
 
-*** Parameter Passing in Behavior Lists
-When using :list to chain behaviors, parameters are passed using a special syntax:
-
-1. Basic Format:
-   #+begin_example
-   "@behavior-name=param1,param2,..."
-   #+end_example
-
-2. Examples with Different Parameter Types:
-   - Single parameter:
-     #+begin_example
-     "@todo=DONE"              ; Set TODO state to DONE
-     "@priority=A"             ; Set priority to A
-     #+end_example
-
-   - Multiple parameters:
-     #+begin_example
-     "@property=STATUS,active" ; Set property STATUS to active
-     "@drawer=LOGBOOK,note"   ; Create LOGBOOK drawer with note
-     #+end_example
-
-   - No parameters:
-     #+begin_example
-     "@archive"               ; Execute archive behavior without params
-     "@clock"                ; Start clock without specific params
-     #+end_example
-
-3. Parameter Matching:
-   - Parameters are matched to :params definition in order
-   - For "@property=name,value", matches :params '(name value)
-   - For "@todo=state", matches :params '(state)
-
-4. Complex Examples:
-   #+begin_src emacs-lisp
-   ;; Meeting workflow with multiple parameterized behaviors
-   (org-supertag-behavior-register "@meeting-start"
-     :trigger :on-add
-     :list '("@todo=TODO"                    ; Single param
-             "@property=TYPE,meeting"         ; Two params
-             "@timestamp=SCHEDULED,now"       ; Two params
-             "@drawer=LOGBOOK,meeting-note"   ; Two params
-             "@clock"))                       ; No params
-   #+end_src
-
-*** Trigger Types
-Behavior triggers specify when a behavior should be executed:
-
-#+begin_src emacs-lisp
-:on-add    - When a tag is added to a node
-:on-remove - When a tag is removed from a node
-:on-change - When the node's content is modified
-:schedule  - At specified times using cron format (\"minute hour day month weekday\")
-:always    - On any of the above events
-#+end_src
-
-**** Schedule Trigger Usage
+*** Schedule Trigger Usage
 
 1. *Format Description*:
    - Uses cron-style format strings: "minute hour date month weekday"
@@ -201,9 +236,22 @@ Behavior triggers specify when a behavior should be executed:
      :schedule "30 17 * * 1-5"  ; 5:30 PM on weekdays
      :action #'reminder-function)
    #+end_src
+   
+* Behavior Design Principles
 
-6. *System Processing Workflow*:
-   - The system checks scheduled tasks every minute.
-   - Tasks matching the current time are executed.
-   - Task execution status is recorded to prevent duplicates.
+1. Behavior Creation Guide:
+   - New primitive operations start from basic behaviors.
+   - Common parameter combinations create shortcut behaviors.
+   - Complex workflows use workflow behaviors.
+
+2. Behavior Attributes:
+   - Each behavior has a clear single responsibility.
+   - Parameters should be meaningful and well-documented.
+   - Visual styles should indicate behavior type.
+   - Hooks and triggers should suit the use case.
+
+3. Development Process:
+   - First develop and test basic behaviors.
+   - Then create common shortcut behaviors.
+   - Finally, combine workflow behaviors.
 
