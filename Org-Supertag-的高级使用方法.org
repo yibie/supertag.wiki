@@ -1,0 +1,180 @@
+* 自定义预设标签
+Org-supertag 提供了一些预设的标签类型，以下是一些示例：
+- project :: 项目管理
+- status: 状态（规划中/进行中/暂停/已完成/已取消）
+- priority: 优先级（高/中/低）
+- task :: 任务管理
+- status: 状态（待办/进行中/受阻/已完成/已取消）
+- priority: 优先级（A/B/C）
+- due: 到期日期
+- assignee: 执行人
+其他预设标签还包括：person（人物）、meeting（会议）、place（地点）、company（公司）、note（备注）等。
+
+** M-x org-supertag-tag-edit-preset :: 编辑预设标签
+使用此命令可编辑预设标签，它会自动将 custom-set-variables 配置添加到你的 init.el 中。
+
+*** 在 init.el 中设置自定义预设标签
+你可以在 init.el 中通过设置 org-supertag-preset-tags 变量来自定义预设标签。每个预设标签由标签名称和字段定义组成：
+#+begin_src emacs-lisp
+(setq org-supertag-preset-tags
+'(("book" . ((:name "status"
+:type options
+:options ("reading" "completed" "want-to-read")
+:description "阅读状态")
+(:name "rating"
+:type number
+:description "评分")
+(:name "author"
+:type string
+:description "作者")))))
+#+end_src
+行为系统用户指南
+** 什么是行为系统？
+行为系统是 org-supertag 的核心功能之一。它允许标签自动执行预定义的动作。简单来说：
+它是一个“标签驱动”的自动化系统。
+当你添加一个特定的标签时，系统会自动执行相应的行为。
+这些行为可以是一个单独的动作，也可以是多个动作的组合。
+** 行为系统架构
+*** 系统层级
+**** 1. 基础行为层
+作为参数定义层，不建议直接使用。
+定义行为可接受的参数类型和结构。
+为更高级别的行为提供参数规范。
+#+begin_src elisp
+;; @todo 行为定义了它接受一个名为 'state' 的参数
+(org-supertag-behavior-register "@todo"
+:trigger :on-add
+:action #'org-supertag-behavior--set-todo
+:params '(state))                    ; 参数定义
+;; @property 行为定义了它接受 'name' 和 'value' 作为参数
+(org-supertag-behavior-register "@property"
+:trigger :on-add
+:action #'org-supertag-behavior--set-property
+:params '(name value))               ; 参数定义
+#+end_src
+**** 2. 快捷行为层
+基于基础行为的参数定义构建。
+预配置特定的参数组合。
+针对日常使用场景。
+#+begin_src elisp
+;; 使用 @todo 的参数定义，预配置 DONE 状态
+(org-supertag-behavior-register "@done"
+:trigger :on-add
+:list '("@todo=DONE"))
+;; 使用 @priority 的参数定义，预配置优先级 A
+(org-supertag-behavior-register "@urgent"
+:trigger :on-add
+:list '("@priority=A"))
+#+end_src
+**** 3. 工作流行为层
+结合多个快捷行为。
+创建完整的流程。
+实现复杂的业务场景。
+#+begin_src elisp
+;; 会议工作流：结合多个预设行为
+(org-supertag-behavior-register "@meeting"
+:trigger :on-add
+:list '("@todo=TODO"               ; 使用 @todo 参数定义
+"@property=TYPE,meeting"   ; 使用 @property 参数定义
+"@clock"))                 ; 使用 @clock 参数定义
+#+end_src
+** 基本使用方法
+*** 1. 配置参数
+使用格式 @behavior-name=parameter ：
+#+begin_example
+一个任务
+@todo=DONE          ; 将任务状态设置为 DONE
+@priority=A         ; 将优先级设置为 A
+@timestamp=now      ; 添加当前时间戳
+#+end_example
+*** 2. 参数传递规则
+单参数格式
+@todo=DONE              ; 一个参数
+多参数格式
+@property=TYPE,meeting  ; 两个参数，用逗号分隔
+无参数格式
+@clock                  ; 直接使用，无需等号
+** 行为配置指南
+*** 配置文件位置
+行为定义存储在 ~/.emacs.d/org-supertag/org-supertag-custom-behavior.el 中。
+*** 基础行为配置
+#+begin_src elisp
+(org-supertag-behavior-register "@todo"
+:trigger :on-add                                  ; 触发条件
+:action #'org-supertag-behavior--set-todo         ; 执行函数
+:params '(state)                                  ; 参数定义
+:style '(:face (:foreground "blue" :weight bold)  ; 显示样式
+:prefix "☐"))                             ; 前缀图标
+#+end_src
+*** 触发类型
+系统支持多种触发类型：
+事件触发器
+:on-add      - 添加标签时触发
+:on-remove   - 移除标签时触发
+:on-change   - 内容更改时触发
+:on-schedule - 按计划触发
+:always      - 响应所有事件
+计划触发器
+#+begin_src elisp
+(org-supertag-behavior-register "@daily-check"
+:trigger :on-schedule
+:schedule "0 9 * * *"    ; 每天上午 9:00
+:action #'check-function)
+#+end_src
+*** 工作流行为配置
+工作流行为使用 :list 关键字组合多个行为：
+#+begin_src elisp
+(org-supertag-behavior-register "@meeting"
+:trigger :on-add
+:list '("@todo=TODO"               ; 设置任务状态
+"@property=TYPE,meeting"   ; 设置会议属性
+"@clock")                  ; 开始时间跟踪
+:style '(:face (:foreground "purple" :weight bold)
+:prefix "📅"))
+#+end_src
+*** 计划触发器使用方法
+格式说明：
+使用 cron 样式的格式字符串：“分钟 小时 日期 月份 星期几”
+示例：
+"0 9 * * 1-5" - 工作日上午 9:00
+"30 * * * *"  - 每小时的第 30 分钟
+组成部分：
+分钟：0-59
+小时：0-23
+日期：1-31
+月份：1-12
+星期几：0-6（0 代表星期天）
+特殊字符：
+* - 任意值
+- - 范围（例如 1-5）
+, - 列表（例如 1,3,5）
+使用场景：
+定期检查截止日期
+自动更新状态
+计划执行任务
+周期性提醒
+行为定义示例：
+#+begin_src elisp
+(org-supertag-behavior-register "@daily-check"
+:trigger :schedule
+:schedule "0 9 * * *"    ; 每天上午 9:00
+:action #'some-function)
+(org-supertag-behavior-register "@workday-reminder"
+:trigger :schedule
+:schedule "30 17 * * 1-5"  ; 工作日下午 5:30
+:action #'reminder-function)
+#+end_src
+** 行为设计原则
+行为创建指南：
+新的原始操作从基础行为开始。
+常见的参数组合创建快捷行为。
+复杂的流程使用工作流行为。
+行为属性：
+每个行为都有明确的单一职责。
+参数应具有意义且有良好文档说明。
+视觉样式应指示行为类型。
+钩子和触发器应适合使用场景。
+开发流程：
+首先开发和测试基础行为。
+然后创建常见的快捷行为。
+最后，组合工作流行为。
