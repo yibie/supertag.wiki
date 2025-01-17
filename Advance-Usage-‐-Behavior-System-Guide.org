@@ -100,16 +100,16 @@ Use `@behavior=parameter` format:
 
 **** 2. Parameter Passing Rules
 
-1. **Single Parameter Format**
+1. *Single Parameter Format*
    @todo=DONE              ; One parameter
-2. **Multiple Parameter Format**
+2. *Multiple Parameter Format*
    @property=TYPE,meeting  ; Two parameters, comma-separated
-3. **No Parameter Format**
+3. *No Parameter Format*
    @clock                  ; Direct use, no equals sign needed
 
 **** 3. Common Use Cases
 
-1. **Task Management**
+1. *Task Management*
 
 #+begin_example
 * Project Meeting
@@ -117,7 +117,7 @@ Use `@behavior=parameter` format:
   Meeting content...
 #+end_example
 
-2. **Time Tracking**
+2. *Time Tracking*
 
 #+begin_example
 * Coding Task
@@ -126,7 +126,7 @@ Use `@behavior=parameter` format:
   @done              ; Complete task and record time spent
 #+end_example
 
-3. **Archiving Operations**
+3. *Archiving Operations*
 
 #+begin_example
 * Completed Task
@@ -153,14 +153,14 @@ Behavior definitions are stored in `~/.emacs.d/org-supertag/org-supertag-custom-
 
 The system supports multiple trigger types:
 
-1. **Event Triggers**
+1. *Event Triggers*
    - ~:on-add~      - Triggered when tag is added
    - ~:on-remove~   - Triggered when tag is removed
    - ~:on-change~   - Triggered when content changes
    - ~:on-schedule~ - Triggered on schedule
    - ~:always~      - Responds to all events
 
-2. **Scheduled Triggers**
+2. *Scheduled Triggers*
 
 #+begin_src elisp
 (org-supertag-behavior-register "@daily-check"
@@ -332,18 +332,18 @@ Use ~{if:condition}~ to control behavior execution:
 
 ** Behavior Design Principles
 
-1. Behavior Creation Guidelines:
+1. *Behavior Creation Guidelines*
    - Start new primitive operations with basic behaviors
    - Create shortcut behaviors for common parameter combinations
    - Use workflow behaviors for complex processes
 
-2. Behavior Properties:
+2. *Behavior Properties*
    - Each behavior should have a clear, single responsibility
    - Parameters should be meaningful and well-documented
    - Visual styling should indicate behavior type
    - Hooks and triggers should be appropriate for use case
 
-3. Development Flow:
+3. *Development Flow*
    - First develop and test basic behaviors
    - Then create common shortcut behaviors
    - Finally compose workflow behaviors
